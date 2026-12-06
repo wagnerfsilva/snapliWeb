@@ -10,7 +10,10 @@ import {
   Edit2,
 } from "lucide-react";
 
-export default function PhotographersPage() {
+export default function PhotographersPage({ uploadOnly = false }) {
+  const role = uploadOnly ? "uploader" : "fotografo";
+  const singular = uploadOnly ? "Usuário de Upload" : "Fotógrafo";
+  const plural = uploadOnly ? "Usuários de upload" : "Fotógrafos";
   const [photographers, setPhotographers] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -21,16 +24,16 @@ export default function PhotographersPage() {
 
   useEffect(() => {
     loadPhotographers();
-  }, []);
+  }, [role]);
 
   const loadPhotographers = async () => {
     try {
-      const response = await usersAPI.getAll({ role: "fotografo" });
+      const response = await usersAPI.getAll({ role });
       if (response.data.success) {
         setPhotographers(response.data.data.users);
       }
     } catch (error) {
-      toast.error("Erro ao carregar fotógrafos");
+      toast.error(`Erro ao carregar ${plural.toLowerCase()}`);
     } finally {
       setIsLoading(false);
     }
@@ -61,15 +64,15 @@ export default function PhotographersPage() {
     try {
       const response = editingPhotographer
         ? await usersAPI.update(editingPhotographer.id, { name: formData.name, email: formData.email, pixKey: formData.pixKey })
-        : await usersAPI.create({ ...formData, role: "fotografo" });
+        : await usersAPI.create({ ...formData, role });
       if (response.data.success) {
-        toast.success(editingPhotographer ? "Fotógrafo atualizado com sucesso!" : "Fotógrafo criado com sucesso!");
+        toast.success(`${singular} ${editingPhotographer ? "atualizado" : "criado"} com sucesso!`);
         setShowCreateModal(false);
         loadPhotographers();
       }
     } catch (error) {
       toast.error(
-        error.response?.data?.message || "Erro ao salvar fotógrafo"
+        error.response?.data?.message || `Erro ao salvar ${singular.toLowerCase()}`
       );
     } finally {
       setIsSubmitting(false);
@@ -108,30 +111,37 @@ export default function PhotographersPage() {
   return (
     <div>
       <div className="flex items-center justify-between mb-8">
-        <h1 className="text-3xl font-bold font-sora">Fotógrafos</h1>
+        <h1 className="text-3xl font-bold font-sora">{plural}</h1>
         <button
           onClick={() => openForm()}
           className="btn btn-primary flex items-center space-x-2"
         >
           <Plus className="h-5 w-5" />
-          <span>Novo Fotógrafo</span>
+          <span>Novo {singular}</span>
         </button>
       </div>
+
+      {uploadOnly && (
+        <p className="text-muted mb-6">
+          Estas contas enviam somente fotos pelo uploader atual, usando o ID do evento.
+          Não têm acesso ao painel, galerias, vendas ou vídeos.
+        </p>
+      )}
 
       {photographers.length === 0 ? (
         <div className="card text-center py-12">
           <Camera className="h-16 w-16 text-dim mx-auto mb-4" />
           <h2 className="text-xl font-semibold mb-2">
-            Nenhum fotógrafo cadastrado
+            Nenhum {singular.toLowerCase()} cadastrado
           </h2>
           <p className="text-muted mb-6">
-            Crie o primeiro fotógrafo para atribuí-lo a eventos
+            {uploadOnly ? "Crie uma conta genérica para enviar fotos pelo uploader atual" : "Crie o primeiro fotógrafo para atribuí-lo a eventos"}
           </p>
           <button
             onClick={() => openForm()}
             className="btn btn-primary"
           >
-            Criar Primeiro Fotógrafo
+            Criar Primeiro {singular}
           </button>
         </div>
       ) : (
@@ -202,7 +212,7 @@ export default function PhotographersPage() {
               style={{ borderBottom: "1px solid var(--border)" }}
             >
               <h2 className="text-xl font-bold font-sora">
-                {editingPhotographer ? "Editar Fotógrafo" : "Novo Fotógrafo"}
+                {editingPhotographer ? "Editar" : "Novo"} {singular}
               </h2>
               <button
                 onClick={() => setShowCreateModal(false)}
@@ -267,10 +277,10 @@ export default function PhotographersPage() {
                 )}
               </div>}
 
-              <label className="block text-xs font-medium text-muted uppercase tracking-wider">
+              {!uploadOnly && <label className="block text-xs font-medium text-muted uppercase tracking-wider">
                 Chave PIX
                 <input type="text" name="pixKey" value={formData.pixKey} onChange={handleChange} maxLength={255} className="input mt-2" disabled={isSubmitting} />
-              </label>
+              </label>}
 
               <div className="flex items-center justify-end space-x-3 pt-4" style={{ borderTop: "1px solid var(--border)" }}>
                 <button
@@ -289,7 +299,7 @@ export default function PhotographersPage() {
                   {isSubmitting && (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   )}
-                  <span>{editingPhotographer ? "Salvar Alterações" : "Criar Fotógrafo"}</span>
+                  <span>{editingPhotographer ? "Salvar Alterações" : `Criar ${singular}`}</span>
                 </button>
               </div>
             </form>

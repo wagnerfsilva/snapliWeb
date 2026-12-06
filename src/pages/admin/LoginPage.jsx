@@ -7,7 +7,7 @@ import { Loader2 } from "lucide-react";
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { setAuth } = useAuthStore();
+  const { setAuth, clearAuth } = useAuthStore();
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -23,6 +23,11 @@ export default function LoginPage() {
 
       if (response.data.success) {
         const { token, user } = response.data.data;
+        if (user.role === "uploader") {
+          clearAuth();
+          toast.error("Este usuário pode somente enviar fotos pelo uploader, sem acesso ao painel.");
+          return;
+        }
         setAuth(user, token);
         toast.success("Login realizado com sucesso!");
         navigate("/admin/dashboard");

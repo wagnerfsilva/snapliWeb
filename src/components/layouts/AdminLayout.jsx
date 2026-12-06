@@ -26,6 +26,7 @@ const NAVIGATION_BY_ROLE = {
     { name: "Cortesias", href: "/admin/courtesies", icon: Gift },
     { name: "Upload", href: "/admin/upload", icon: Upload },
     { name: "Fotógrafos", href: "/admin/photographers", icon: Camera },
+    { name: "Usuários de upload", href: "/admin/upload-users", icon: Upload },
     { name: "Organizadores", href: "/admin/organizers", icon: Users },
     { name: "Resgates", href: "/admin/withdrawals", icon: Wallet },
   ],

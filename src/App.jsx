@@ -26,9 +26,9 @@ import AdminLayout from "./components/layouts/AdminLayout";
 
 // Protected route wrapper
 const ProtectedRoute = ({ children }) => {
-  const { isAuthenticated } = useAuthStore();
+  const { isAuthenticated, user } = useAuthStore();
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || user?.role === "uploader") {
     return <Navigate to="/admin/login" replace />;
   }
 
@@ -134,6 +134,14 @@ function App() {
           element={
             <RoleRoute roles={["admin"]}>
               <AdminPhotographers />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="upload-users"
+          element={
+            <RoleRoute roles={["admin"]}>
+              <AdminPhotographers key="uploader" uploadOnly />
             </RoleRoute>
           }
         />
