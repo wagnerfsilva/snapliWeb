@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Play, X } from "lucide-react";
 import { groupPhotosByEvent } from "../lib/searchResults";
+import { formatEventDate } from "../lib/eventDate";
 import MediaPreview from "./MediaPreview";
 
 export default function SearchResultsGallery({
@@ -136,7 +137,7 @@ export default function SearchResultsGallery({
                       </span>
                     </div>
                     {!multiEvent && (
-                      <p className="text-[10px] text-dim mb-2">{new Date(photo.event?.date).toLocaleDateString("pt-BR")}</p>
+                      <p className="text-[10px] text-dim mb-2">{formatEventDate(photo.event?.date)}</p>
                     )}
                     {renderAction(photo, "w-full btn btn-sm text-xs py-1.5 flex items-center justify-center gap-1 mt-1")}
                   </div>

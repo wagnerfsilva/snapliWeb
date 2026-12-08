@@ -66,6 +66,7 @@ export const eventsAPI = {
 export const agendaAPI = {
     getAll: (params) => api.get('/agenda', { params }),
     create: (data) => api.post('/agenda', data),
+    update: (id, data) => api.put(`/agenda/${id}`, data),
     delete: (id) => api.delete(`/agenda/${id}`),
 };
 

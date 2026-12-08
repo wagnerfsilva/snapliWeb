@@ -11,6 +11,7 @@ import { useMemo } from "react";
 import Cart from "../components/Cart";
 import SearchResultsGallery from "../components/SearchResultsGallery";
 import { groupPhotosByEvent } from "../lib/searchResults";
+import { formatEventDate } from "../lib/eventDate";
 
 // Tabela de preços do evento
 function PricingTable({ event, mediaType = "photo" }) {
@@ -219,9 +220,7 @@ export default function ResultsPage() {
                     <div className="flex items-center gap-2 text-sm text-muted">
                       <span>
                         {group.event?.date
-                          ? new Date(group.event.date).toLocaleDateString(
-                              "pt-BR",
-                            )
+                          ? formatEventDate(group.event.date)
                           : ""}
                         {group.event?.location
                           ? ` · ${group.event.location}`

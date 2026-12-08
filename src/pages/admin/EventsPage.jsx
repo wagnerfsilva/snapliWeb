@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { eventsAPI } from "../../lib/api";
+import { formatEventDate } from "../../lib/eventDate";
 import { useAuthStore } from "../../store/authStore";
 import toast from "react-hot-toast";
 import {
@@ -189,7 +190,7 @@ export default function EventsPage() {
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center text-sm text-muted">
                           <Calendar className="h-4 w-4 mr-2" />
-                          {new Date(event.date).toLocaleDateString("pt-BR")}
+                          {formatEventDate(event.date)}
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">

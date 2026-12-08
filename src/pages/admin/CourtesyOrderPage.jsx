@@ -2,6 +2,7 @@ import { useState } from "react";
 import toast from "react-hot-toast";
 import { Check, Plus } from "lucide-react";
 import { ordersAPI, searchAPI } from "../../lib/api";
+import { formatEventDate } from "../../lib/eventDate";
 import SearchResultsGallery from "../../components/SearchResultsGallery";
 import CourtesyOrdersList from "../../components/admin/CourtesyOrdersList";
 
@@ -130,7 +131,7 @@ export default function CourtesyOrderPage() {
                   <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-4">
                     <div className="space-y-2">
                       <p className="text-sm text-muted">
-                        {group.event?.date ? new Date(group.event.date).toLocaleDateString("pt-BR") : ""}
+                        {group.event?.date ? formatEventDate(group.event.date) : ""}
                         {group.event?.location ? ` · ${group.event.location}` : ""}
                       </p>
                       <p role="status">

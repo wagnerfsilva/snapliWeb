@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { useDropzone } from "react-dropzone";
 import { eventsAPI, photosAPI } from "../../lib/api";
+import { formatEventDate } from "../../lib/eventDate";
 import toast from "react-hot-toast";
 import { Upload, Image, Loader2, CheckCircle, XCircle } from "lucide-react";
 import VideoUpload from "../../components/VideoUpload";
@@ -186,7 +187,7 @@ export default function UploadPage() {
                 {events.map((event) => (
                   <option key={event.id} value={event.id}>
                     {event.name} -{" "}
-                    {new Date(event.date).toLocaleDateString("pt-BR")}
+                    {formatEventDate(event.date)}
                   </option>
                 ))}
               </select>

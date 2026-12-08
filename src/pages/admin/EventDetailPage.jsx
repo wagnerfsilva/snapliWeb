@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { eventsAPI, withdrawalsAPI } from "../../lib/api";
+import { formatEventDate } from "../../lib/eventDate";
 import { useAuthStore } from "../../store/authStore";
 import toast from "react-hot-toast";
 import {
@@ -213,7 +214,7 @@ export default function EventDetailPage() {
             <div className="flex flex-wrap gap-4 text-sm text-muted">
               <div className="flex items-center">
                 <Calendar className="h-4 w-4 mr-2" />
-                {new Date(event.date).toLocaleDateString("pt-BR", {
+                {formatEventDate(event.date, {
                   weekday: "long",
                   year: "numeric",
                   month: "long",

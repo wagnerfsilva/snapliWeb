@@ -81,7 +81,7 @@ O aplicativo estará disponível em `http://localhost:5173`
 ### Área Administrativa
 
 - **Dashboard**: Visão geral de eventos e estatísticas
-- **Gerenciamento de Eventos**: CRUD completo de eventos
+- **Gerenciamento de Eventos**: CRUD completo de eventos. A data é um dia de calendário, exibido sem conversão para o fuso do navegador nas telas administrativas e públicas, em conformidade com o formulário e a agenda. Horários de pagamento, upload e arquivamento continuam usando seu tratamento próprio.
 - **Agenda** (`/admin/agenda`): calendário mensal por padrão, com visões semanal e anual, navegação de períodos e botão Hoje. Exibe eventos de fotos conforme as permissões atuais e permite que administradores, fotógrafos e organizadores criem compromissos pessoais com data, título e descrição. Clique em um dia para selecioná-lo, no `+` para criar ou em um evento para consultar os detalhes. Compromissos são privados e não criam eventos de venda de fotos
 - **Navegação e Agenda no celular**: abaixo de 1024 px, o menu administrativo abre pelo botão no cabeçalho e pode ser fechado pelo `X`, tocando fora ou pressionando Escape. A visão mensal usa uma grade compacta com os compromissos do dia selecionado logo abaixo; a semanal lista os sete dias verticalmente. A visão anual mostra um mês por linha no celular e ganha colunas em telas maiores. Os formulários se ajustam à tela sem rolagem horizontal; em desktop, a barra lateral e as grades de mês/semana são mantidas
 - **Upload de Fotos**: Upload em lote com preview
@@ -114,6 +114,10 @@ As cortesias requerem a API atualizada e a migração
 
 A agenda requer a API atualizada e a migração `20261113000002-create-agenda-entries`.
 As datas da agenda representam dias inteiros, sem conversão de fuso horário.
+Nos detalhes de um compromisso pessoal, use **Editar compromisso** para alterar
+título, data e descrição ou **Remover compromisso** para excluí-lo. Somente o
+proprietário pode alterar seus compromissos; eventos de fotos mantêm a edição
+na tela própria do evento. A edição requer a API atualizada (`PUT /agenda/:id`).
 Na legenda, nos compromissos e nas bolinhas dos calendários mensal e anual,
 verde-lima identifica eventos de fotos e turquesa identifica compromissos pessoais.
 Dias com os dois tipos mostram as duas bolinhas, sem repetir marcadores do mesmo tipo.

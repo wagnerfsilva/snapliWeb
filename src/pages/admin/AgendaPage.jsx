@@ -5,7 +5,7 @@ import {
   isSameDay, isSameMonth, parseISO, startOfMonth, startOfWeek,
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ChevronLeft, ChevronRight, Loader2, Plus, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { agendaAPI } from "../../lib/api";
 import { dateKey, getCalendarRange, moveCalendar } from "../../lib/calendar";
@@ -86,25 +86,36 @@ export default function AgendaPage() {
     setModal({ type: "create" });
   }
 
-  async function createEntry(event) {
+  function openEdit(item) {
+    setForm({ title: item.title, date: item.date, description: item.description || "" });
+    setFormError("");
+    setModal({ type: "edit", item });
+  }
+
+  async function saveEntry(event) {
     event.preventDefault();
+    if (saving) return;
     if (!form.title.trim()) {
       setFormError("Informe o título do evento");
       return;
     }
     setSaving(true);
     setFormError("");
+    const editing = modal.type === "edit";
     try {
-      const response = await agendaAPI.create({ ...form, title: form.title.trim() });
+      const data = { ...form, title: form.title.trim() };
+      const response = editing
+        ? await agendaAPI.update(modal.item.id, data)
+        : await agendaAPI.create(data);
       const date = parseISO(response.data.data.item.date);
       setAnchor(date);
       setSelectedDate(date);
       setRefresh(value => value + 1);
       setModal(null);
-      toast.success("Evento adicionado à agenda!");
+      toast.success(editing ? "Compromisso atualizado com sucesso!" : "Evento adicionado à agenda!");
     } catch (error) {
       setFormError(error.response?.data?.errors?.[0]?.message
-        || error.response?.data?.message || "Erro ao criar evento");
+        || error.response?.data?.message || (editing ? "Erro ao atualizar compromisso" : "Erro ao criar evento"));
     } finally {
       setSaving(false);
     }
@@ -339,15 +350,19 @@ export default function AgendaPage() {
           onCancel={event => { event.preventDefault(); if (!saving) setModal(null); }}>
           <div className="mb-6 flex items-start justify-between gap-4">
             <h2 id="agenda-dialog-title" className="text-xl font-semibold break-words min-w-0">
-              {modal.type === "create" ? "Novo evento na agenda" : modal.item.title}
+              {modal.type === "create" ? "Novo evento na agenda"
+                : modal.type === "edit" ? "Editar compromisso" : modal.item.title}
             </h2>
             <button type="button" aria-label="Fechar" disabled={saving} onClick={() => setModal(null)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted hover:text-white">
               <X className="h-5 w-5" />
             </button>
           </div>
-          {modal.type === "create" ? (
-            <form onSubmit={createEntry} className="space-y-4">
-              <p className="text-sm text-muted">Crie um compromisso pessoal. Ele não cria um evento de venda de fotos.</p>
+          {modal.type === "create" || modal.type === "edit" ? (
+            <form onSubmit={saveEntry} className="space-y-4">
+              <p className="text-sm text-muted">
+                {modal.type === "edit" ? "Altere os dados do seu compromisso pessoal."
+                  : "Crie um compromisso pessoal. Ele não cria um evento de venda de fotos."}
+              </p>
               <div>
                 <label htmlFor="agenda-title" className="mb-1 block text-sm">Título</label>
                 <input id="agenda-title" autoFocus required maxLength={255} className="input text-base lg:text-[0.95rem]" value={form.title}
@@ -365,10 +380,11 @@ export default function AgendaPage() {
               </div>
               {formError && <p role="alert" className="text-sm text-red-400">{formError}</p>}
               <div className="flex flex-wrap justify-end gap-2 sm:gap-3">
-                <button type="button" className="btn btn-secondary min-h-11" disabled={saving} onClick={() => setModal(null)}>Cancelar</button>
+                <button type="button" className="btn btn-secondary min-h-11" disabled={saving}
+                  onClick={() => setModal(modal.type === "edit" ? { type: "detail", item: modal.item } : null)}>Cancelar</button>
                 <button type="submit" className="btn btn-primary flex min-h-11 items-center gap-2" disabled={saving}>
                   {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {saving ? "Salvando..." : "Salvar evento"}
+                  {saving ? "Salvando..." : modal.type === "edit" ? "Salvar alterações" : "Salvar evento"}
                 </button>
               </div>
             </form>
@@ -382,11 +398,17 @@ export default function AgendaPage() {
               {modal.item.source === "agenda" && (
                 <div>
                   {deleteError && <p role="alert" className="mb-3 text-sm text-red-400">{deleteError}</p>}
-                  <button type="button" className="btn btn-danger flex min-h-11 items-center gap-2 disabled:opacity-50"
-                    disabled={saving} onClick={() => deleteEntry(modal.item)}>
-                    {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-                    {saving ? "Removendo..." : "Remover compromisso"}
-                  </button>
+                  <div className="flex flex-wrap gap-3">
+                    <button type="button" className="btn btn-secondary flex min-h-11 items-center gap-2"
+                      disabled={saving} onClick={() => openEdit(modal.item)}>
+                      <Pencil className="h-4 w-4" /> Editar compromisso
+                    </button>
+                    <button type="button" className="btn btn-danger flex min-h-11 items-center gap-2 disabled:opacity-50"
+                      disabled={saving} onClick={() => deleteEntry(modal.item)}>
+                      {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                      {saving ? "Removendo..." : "Remover compromisso"}
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
