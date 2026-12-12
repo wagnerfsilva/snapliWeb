@@ -166,9 +166,16 @@ export default function EventsPage() {
                   const paidOrdersCount = parseInt(event.paidOrdersCount || 0);
                   const avgTicket = paidOrdersCount > 0 ? totalRevenue / paidOrdersCount : 0;
                   const commissions = [
-                    { label: "Organizador", id: event.organizerId, role: "organizador", ...event.organizerBalance },
-                    { label: "Fotógrafo", id: event.photographerId, role: "fotografo", ...event.photographerBalance },
-                  ].filter(item => item.id && (user?.role === "admin" || (item.role === user?.role && item.id === user?.id)));
+                    { key: "organizer", label: "Organizador", id: event.organizerId, own: event.organizerId === user?.id && user?.role === "organizador", ...event.organizerBalance },
+                    ...(event.photographers || []).map(link => ({
+                      key: link.photographerId,
+                      label: link.photographer?.name || "Fotógrafo",
+                      id: link.photographerId,
+                      own: link.photographerId === user?.id && user?.role === "fotografo",
+                      fixed: link.commissionType === "fixed",
+                      ...link.balance,
+                    })),
+                  ].filter(item => item.id && item.commissionTotal !== undefined && (user?.role === "admin" || item.own));
 
                   return (
                     <tr
@@ -212,10 +219,10 @@ export default function EventsPage() {
                       {["commissionPercentage", "commissionTotal", "reservedOrPaidTotal", "availableBalance"].map(field => (
                         <td key={field} className="px-6 py-4 whitespace-nowrap">
                           {commissions.length ? commissions.map(item => (
-                            <div key={item.role} className="text-sm font-medium">
+                            <div key={item.key} className="text-sm font-medium">
                               {user?.role === "admin" && <span className="text-xs text-muted">{item.label}: </span>}
                               {field === "commissionPercentage"
-                                ? `${Number(item[field] || 0).toLocaleString("pt-BR")}%`
+                                ? (item.fixed ? "Valor fixo" : `${Number(item[field] || 0).toLocaleString("pt-BR")}%`)
                                 : Number(item[field] || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                             </div>
                           )) : <span className="text-muted">—</span>}

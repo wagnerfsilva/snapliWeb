@@ -4,13 +4,13 @@ import { usersAPI } from "../../lib/api";
 import { useAuthStore } from "../../store/authStore";
 import toast from "react-hot-toast";
 
-function CommissionField({ label, selected, onSelect, search, fixed, readOnly, percentage, onPercentageChange, error, disabled }) {
+function PersonSearch({ label, search, onSelect, disabled }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (fixed || readOnly || query.trim().length < 2) {
+    if (query.trim().length < 2) {
       setResults([]);
       return;
     }
@@ -27,43 +27,55 @@ function CommissionField({ label, selected, onSelect, search, fixed, readOnly, p
       }
     }, 300);
     return () => { active = false; clearTimeout(timer); };
-  }, [query, fixed, readOnly, search, label]);
+  }, [query, search, label]);
 
   return (
-    <div className="space-y-3">
-      <h3 className="text-lg font-semibold font-sora">{label}{fixed ? "" : " (opcional)"}</h3>
-      {selected ? (
-        <div className="flex items-center justify-between gap-3 p-3 rounded-xl" style={{ background: "var(--bg)" }}>
-          <div className="flex items-center gap-2 min-w-0">
-            <UserCircle2 className="h-5 w-5 text-muted shrink-0" />
-            <div className="min-w-0">
-              <p className="text-sm font-medium truncate">{selected.name}</p>
-              <p className="text-xs text-muted truncate">{selected.email}</p>
-            </div>
-          </div>
-          {!fixed && !readOnly && (
-            <button type="button" onClick={() => { onSelect(null); setQuery(""); }} className="text-dim hover:text-white" disabled={disabled} aria-label={`Remover ${label.toLowerCase()}`}>
-              <X className="h-5 w-5" />
+    <div className="relative">
+      <label className="relative block">
+        <Search className="h-4 w-4 text-dim absolute left-3 top-1/2 -translate-y-1/2" />
+        <input aria-label={`Buscar ${label.toLowerCase()}`} value={query} onChange={e => setQuery(e.target.value)} placeholder={`Buscar ${label.toLowerCase()} por nome ou email...`} className="input pl-9" disabled={disabled} />
+      </label>
+      {query.trim().length >= 2 && (
+        <div className="absolute z-10 mt-1 w-full rounded-xl max-h-56 overflow-y-auto" style={{ background: "var(--bg)", border: "1px solid var(--border)" }}>
+          {loading ? <p className="p-3 text-sm text-muted">Buscando...</p> : results.length ? results.map(person => (
+            <button key={person.id} type="button" className="w-full text-left p-3 hover:bg-white/5" onClick={() => { onSelect(person); setQuery(""); }}>
+              <p className="text-sm font-medium">{person.name}</p>
+              <p className="text-xs text-muted">{person.email}</p>
             </button>
-          )}
+          )) : <p className="p-3 text-sm text-muted">Nenhum resultado encontrado</p>}
         </div>
+      )}
+    </div>
+  );
+}
+
+function PersonCard({ person, onRemove, removeLabel, disabled }) {
+  return (
+    <div className="flex items-center justify-between gap-3 p-3 rounded-xl" style={{ background: "var(--bg)" }}>
+      <div className="flex items-center gap-2 min-w-0">
+        <UserCircle2 className="h-5 w-5 text-muted shrink-0" />
+        <div className="min-w-0">
+          <p className="text-sm font-medium truncate">{person.name}</p>
+          <p className="text-xs text-muted truncate">{person.email}</p>
+        </div>
+      </div>
+      {onRemove && (
+        <button type="button" onClick={onRemove} className="text-dim hover:text-white" disabled={disabled} aria-label={removeLabel}>
+          <X className="h-5 w-5" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function CommissionField({ label, selected, onSelect, search, readOnly, percentage, onPercentageChange, error, disabled }) {
+  return (
+    <div className="space-y-3">
+      <h3 className="text-lg font-semibold font-sora">{label} (opcional)</h3>
+      {selected ? (
+        <PersonCard person={selected} onRemove={!readOnly && (() => onSelect(null))} removeLabel={`Remover ${label.toLowerCase()}`} disabled={disabled} />
       ) : readOnly ? <p className="text-sm text-muted">Não associado</p> : (
-        <div className="relative">
-          <label className="relative block">
-            <Search className="h-4 w-4 text-dim absolute left-3 top-1/2 -translate-y-1/2" />
-            <input aria-label={`Buscar ${label.toLowerCase()}`} value={query} onChange={e => setQuery(e.target.value)} placeholder={`Buscar ${label.toLowerCase()} por nome ou email...`} className="input pl-9" disabled={disabled} />
-          </label>
-          {query.trim().length >= 2 && (
-            <div className="absolute z-10 mt-1 w-full rounded-xl max-h-56 overflow-y-auto" style={{ background: "var(--bg)", border: "1px solid var(--border)" }}>
-              {loading ? <p className="p-3 text-sm text-muted">Buscando...</p> : results.length ? results.map(person => (
-                <button key={person.id} type="button" className="w-full text-left p-3 hover:bg-white/5" onClick={() => { onSelect(person); setQuery(""); }}>
-                  <p className="text-sm font-medium">{person.name}</p>
-                  <p className="text-xs text-muted">{person.email}</p>
-                </button>
-              )) : <p className="p-3 text-sm text-muted">Nenhum resultado encontrado</p>}
-            </div>
-          )}
-        </div>
+        <PersonSearch label={label} search={search} onSelect={onSelect} disabled={disabled} />
       )}
       {selected && (
         <label className="block text-xs font-medium text-muted uppercase tracking-wider">
@@ -72,6 +84,54 @@ function CommissionField({ label, selected, onSelect, search, fixed, readOnly, p
         </label>
       )}
       {error && <p className="text-sm text-red-600">{error}</p>}
+    </div>
+  );
+}
+
+function PhotographersField({ photographers, onChange, readOnly, locked, disabled, errors }) {
+  const canEditList = !readOnly && !locked;
+  const update = (id, changes) => onChange(photographers.map(item => (item.id === id ? { ...item, ...changes } : item)));
+  return (
+    <div className="space-y-3">
+      <h3 className="text-lg font-semibold font-sora">Fotógrafos</h3>
+      {photographers.length === 0 && readOnly && <p className="text-sm text-muted">Não associado</p>}
+      {photographers.map(item => (
+        <div key={item.id} className="space-y-3">
+          <PersonCard person={item} onRemove={canEditList && (() => onChange(photographers.filter(other => other.id !== item.id)))} removeLabel={`Remover fotógrafo ${item.name}`} disabled={disabled} />
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block text-xs font-medium text-muted uppercase tracking-wider">
+              Recebe
+              <select aria-label={`Tipo de comissão de ${item.name}`} value={item.commissionType} onChange={e => update(item.id, { commissionType: e.target.value })} disabled={readOnly || disabled} className="input mt-2">
+                <option value="percentage">Comissão (%)</option>
+                <option value="fixed">Valor fixo (R$)</option>
+              </select>
+            </label>
+            {item.commissionType === "fixed" ? (
+              <label className="block text-xs font-medium text-muted uppercase tracking-wider">
+                Valor fixo (R$)
+                <input type="number" aria-label={`Valor fixo de ${item.name}`} value={item.fixedAmount} onChange={e => update(item.id, { fixedAmount: e.target.value })} step="0.01" min="0.01" required={!readOnly} readOnly={readOnly} disabled={disabled} className="input mt-2" />
+              </label>
+            ) : (
+              <label className="block text-xs font-medium text-muted uppercase tracking-wider">
+                Comissão (%)
+                <input type="number" aria-label={`Comissão de ${item.name}`} value={item.commissionPercentage} onChange={e => update(item.id, { commissionPercentage: e.target.value })} step="0.01" min="0" max="100" required={!readOnly} readOnly={readOnly} disabled={disabled} className="input mt-2" />
+              </label>
+            )}
+          </div>
+          {errors[item.id] && <p className="text-sm text-red-600">{errors[item.id]}</p>}
+        </div>
+      ))}
+      {canEditList && (
+        <PersonSearch
+          label="Fotógrafo"
+          search={usersAPI.searchPhotographers}
+          disabled={disabled}
+          onSelect={person => {
+            if (photographers.some(item => item.id === person.id)) return;
+            onChange([...photographers, { id: person.id, name: person.name, email: person.email, commissionType: "percentage", commissionPercentage: "", fixedAmount: "" }]);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -102,7 +162,6 @@ export default function EventForm({ onClose, onSuccess, initialData = null, appr
     organizerId: initialData?.organizerId || null,
     organizerCommissionPercentage:
       initialData?.organizerCommissionPercentage ?? "",
-    photographerCommissionPercentage: initialData?.photographerCommissionPercentage ?? "",
   });
 
   const [newPackage, setNewPackage] = useState({ quantity: "", price: "" });
@@ -122,9 +181,19 @@ export default function EventForm({ onClose, onSuccess, initialData = null, appr
         }
       : null,
   );
-  const [selectedPhotographer, setSelectedPhotographer] = useState(
-    initialData?.photographer || (!isEdit && !isAdmin ? user : null),
-  );
+  const [photographers, setPhotographers] = useState(() => {
+    if (initialData) {
+      return (initialData.photographers || []).map(link => ({
+        id: link.photographerId,
+        name: link.photographer?.name,
+        email: link.photographer?.email,
+        commissionType: link.commissionType,
+        commissionPercentage: link.commissionPercentage ?? "",
+        fixedAmount: link.fixedAmount ?? "",
+      }));
+    }
+    return isAdmin ? [] : [{ id: user.id, name: user.name, email: user.email, commissionType: "percentage", commissionPercentage: "", fixedAmount: "" }];
+  });
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -201,14 +270,21 @@ export default function EventForm({ onClose, onSuccess, initialData = null, appr
     }
 
     if (!readOnlyCommissions) {
-      for (const [person, key] of [[selectedOrganizer, "organizerCommissionPercentage"], [selectedPhotographer, "photographerCommissionPercentage"]]) {
-        if (person && (!/^\d{1,3}(\.\d{1,2})?$/.test(String(formData[key])) || Number(formData[key]) > 100)) {
-          newErrors[key] = "Informe a comissão entre 0 e 100, com até duas casas decimais";
+      if (selectedOrganizer && (!/^\d{1,3}(\.\d{1,2})?$/.test(String(formData.organizerCommissionPercentage)) || Number(formData.organizerCommissionPercentage) > 100)) {
+        newErrors.organizerCommissionPercentage = "Informe a comissão entre 0 e 100, com até duas casas decimais";
+      }
+      for (const item of photographers) {
+        if (item.commissionType === "fixed") {
+          if (!/^\d{1,8}(\.\d{1,2})?$/.test(String(item.fixedAmount)) || Number(item.fixedAmount) <= 0) {
+            newErrors[item.id] = "Informe um valor fixo positivo, com até duas casas decimais";
+          }
+        } else if (!/^\d{1,3}(\.\d{1,2})?$/.test(String(item.commissionPercentage)) || Number(item.commissionPercentage) > 100) {
+          newErrors[item.id] = "Informe a comissão entre 0 e 100, com até duas casas decimais";
         }
       }
-      const total = (selectedOrganizer ? Number(formData.organizerCommissionPercentage) : 0)
-        + (selectedPhotographer ? Number(formData.photographerCommissionPercentage) : 0);
-      if (Math.round(total * 100) > 10000) newErrors.commissions = "A soma das comissões não pode ultrapassar 100%";
+      const total = (selectedOrganizer ? Math.round(Number(formData.organizerCommissionPercentage) * 100) : 0)
+        + photographers.filter(item => item.commissionType === "percentage").reduce((sum, item) => sum + Math.round(Number(item.commissionPercentage) * 100), 0);
+      if (total > 10000) newErrors.commissions = "A soma das comissões percentuais não pode ultrapassar 100%";
     }
 
     setErrors(newErrors);
@@ -247,11 +323,15 @@ export default function EventForm({ onClose, onSuccess, initialData = null, appr
         organizerCommissionPercentage: selectedOrganizer
           ? Number(formData.organizerCommissionPercentage)
           : null,
-        photographerId: selectedPhotographer?.id || null,
-        photographerCommissionPercentage: selectedPhotographer ? Number(formData.photographerCommissionPercentage) : null,
+        photographers: photographers.map(item => ({
+          photographerId: item.id,
+          commissionType: item.commissionType,
+          commissionPercentage: item.commissionType === "percentage" ? Number(item.commissionPercentage) : null,
+          fixedAmount: item.commissionType === "fixed" ? Number(item.fixedAmount) : null,
+        })),
       };
       if (readOnlyCommissions) {
-        for (const key of ["organizerId", "organizerCommissionPercentage", "photographerId", "photographerCommissionPercentage"]) delete dataToSubmit[key];
+        for (const key of ["organizerId", "organizerCommissionPercentage", "photographers"]) delete dataToSubmit[key];
       }
       if (initialData?.approvalStatus === "pending") delete dataToSubmit.isActive;
 
@@ -404,11 +484,9 @@ export default function EventForm({ onClose, onSuccess, initialData = null, appr
             <CommissionField label="Organizador" selected={selectedOrganizer} search={usersAPI.searchOrganizers} readOnly={readOnlyCommissions} disabled={isSubmitting}
               onSelect={person => { setSelectedOrganizer(person); if (!person) setFormData(prev => ({ ...prev, organizerCommissionPercentage: "" })); }}
               percentage={formData.organizerCommissionPercentage} onPercentageChange={value => setFormData(prev => ({ ...prev, organizerCommissionPercentage: value }))} error={errors.organizerCommissionPercentage} />
-            <CommissionField label="Fotógrafo" selected={selectedPhotographer} search={usersAPI.searchPhotographers} fixed={!isAdmin && !isEdit} readOnly={readOnlyCommissions} disabled={isSubmitting}
-              onSelect={person => { setSelectedPhotographer(person); if (!person) setFormData(prev => ({ ...prev, photographerCommissionPercentage: "" })); }}
-              percentage={formData.photographerCommissionPercentage} onPercentageChange={value => setFormData(prev => ({ ...prev, photographerCommissionPercentage: value }))} error={errors.photographerCommissionPercentage} />
+            <PhotographersField photographers={photographers} onChange={setPhotographers} readOnly={readOnlyCommissions} locked={!isEdit && !isAdmin} disabled={isSubmitting} errors={errors} />
             {errors.commissions && <p className="text-sm text-red-600">{errors.commissions}</p>}
-            <p className="text-sm text-muted">As duas comissões incidem sobre a receita bruta paga. A soma não pode ultrapassar 100%.</p>
+            <p className="text-sm text-muted">As comissões percentuais incidem sobre a receita bruta paga e somam no máximo 100%. O valor fixo não entra nessa soma, e o fotógrafo com valor fixo não vê as vendas do evento.</p>
           </div>
 
           {/* Preços */}

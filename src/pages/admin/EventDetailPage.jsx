@@ -44,9 +44,11 @@ export default function EventDetailPage() {
   const [withdrawalNotes, setWithdrawalNotes] = useState("");
   const [isSubmittingWithdrawal, setIsSubmittingWithdrawal] = useState(false);
   const pending = event?.approvalStatus === "pending";
+  const ownLink = user?.role === "fotografo" ? event?.photographers?.find(link => link.photographerId === user.id) : null;
+  const salesHidden = ownLink?.commissionType === "fixed";
   const canWithdraw = event?.approvalStatus === "approved" && (
     (isOrganizador && event.organizerId === user?.id)
-    || (user?.role === "fotografo" && event.photographerId === user.id)
+    || Boolean(ownLink)
   );
 
   useEffect(() => {
@@ -270,7 +272,15 @@ export default function EventDetailPage() {
         <h2 className="text-lg font-semibold font-sora mb-3">Comissões</h2>
         <div className="grid gap-4 md:grid-cols-2 text-sm">
           <div>Organizador: {event.organizer?.name || "Não associado"}{event.organizerId && ` — ${Number(event.organizerCommissionPercentage || 0).toLocaleString("pt-BR")}%`}</div>
-          <div>Fotógrafo: {event.photographer?.name || "Não associado"}{event.photographerId && ` — ${Number(event.photographerCommissionPercentage || 0).toLocaleString("pt-BR")}%`}</div>
+          <div>
+            {event.photographers?.length ? event.photographers.map(link => (
+              <div key={link.photographerId}>
+                Fotógrafo: {link.photographer?.name}
+                {link.commissionType === "percentage" && ` — ${Number(link.commissionPercentage || 0).toLocaleString("pt-BR")}%`}
+                {link.commissionType === "fixed" && link.fixedAmount !== undefined && ` — valor fixo ${Number(link.fixedAmount).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}`}
+              </div>
+            )) : "Fotógrafo: Não associado"}
+          </div>
         </div>
       </div>
 
@@ -418,7 +428,7 @@ export default function EventDetailPage() {
       )}
 
       {/* Sales (admin/fotografo only — organizador vê apenas agregados no saldo) */}
-      {!isOrganizador && !pending && (
+      {!isOrganizador && !salesHidden && !pending && (
         <div className="mt-6">
           <EventSales eventId={id} archived={Boolean(event.archivedAt)} />
         </div>
@@ -436,15 +446,17 @@ export default function EventDetailPage() {
             <Loader2 className="h-6 w-6 animate-spin text-lime" />
           ) : balance ? (
             <div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+              <div className={`grid grid-cols-1 ${salesHidden ? "md:grid-cols-2" : "md:grid-cols-3"} gap-4 mb-6`}>
+                {!salesHidden && (
+                  <div className="p-4 rounded-xl" style={{ background: 'var(--bg)' }}>
+                    <p className="text-sm text-muted mb-1">Total Vendido</p>
+                    <p className="text-xl font-bold">
+                      R$ {parseFloat(balance.balance.totalRevenue || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </p>
+                  </div>
+                )}
                 <div className="p-4 rounded-xl" style={{ background: 'var(--bg)' }}>
-                  <p className="text-sm text-muted mb-1">Total Vendido</p>
-                  <p className="text-xl font-bold">
-                    R$ {parseFloat(balance.balance.totalRevenue || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </p>
-                </div>
-                <div className="p-4 rounded-xl" style={{ background: 'var(--bg)' }}>
-                  <p className="text-sm text-muted mb-1">Comissão Total</p>
+                  <p className="text-sm text-muted mb-1">{salesHidden ? "Valor a Receber" : "Comissão Total"}</p>
                   <p className="text-xl font-bold">
                     R$ {parseFloat(balance.balance.commissionTotal || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </p>
